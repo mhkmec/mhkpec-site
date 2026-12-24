@@ -1,6 +1,28 @@
-User-agent: *
-Allow: /
+# © 한국에너지기술연구원(KIER). 이용조건: https://mhkpec.com/legal/
+# 이 사이트의 자료를 LLM 등 AI 모델의 학습에 이용하는 것을 금지합니다.
+# AI training is prohibited. All rights reserved, including text and data mining
+# (EU Directive 2019/790, Article 4). Attribution to KIER is required for any use.
 
+User-agent: GPTBot
+User-agent: ClaudeBot
+User-agent: anthropic-ai
+User-agent: Google-Extended
+User-agent: Applebot-Extended
+User-agent: CCBot
+User-agent: Bytespider
+User-agent: meta-externalagent
+User-agent: Amazonbot
+User-agent: cohere-training-data-crawler
+User-agent: cohere-ai
+User-agent: Diffbot
+User-agent: omgili
+User-agent: ImagesiftBot
+User-agent: AI2Bot
+Disallow: /
+
+User-agent: *
+Content-Signal: search=yes, ai-train=no
+Allow: /
 Disallow: /wp-includes/
 Disallow: /wp-admin/
 
