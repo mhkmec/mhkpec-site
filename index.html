@@ -970,7 +970,9 @@ const abs=u=>!u?'':/^https?:/.test(u)?u:'https://mhkpec.com/'+encodeURI(u.replac
 
 /* ---- Published-only international journal set ---- */
 const SORDER={ready:0,review:1,accepted:2,published:3};
-const ALL=D.intl.map((p,i)=>({...p,i})).sort((a,b)=>(b.y??9999)-(a.y??9999)||SORDER[a.s]-SORDER[b.s]||b.i-a.i);
+/* Under review·Ready to submit 원고는 항상 올해로 표시 (해가 바뀌면 자동 이월) */
+const NOWY=new Date().getFullYear();
+const ALL=D.intl.map((p,i)=>({...p,i,y:p.s==='review'||p.s==='ready'?NOWY:p.y})).sort((a,b)=>b.y-a.y||SORDER[a.s]-SORDER[b.s]||b.i-a.i);
 const INTL=ALL.filter(p=>p.s==='published');   /* Home·About 집계용 */
 const STL={published:['Published','st-published'],accepted:['Accepted','st-accepted'],review:['Under review','st-review'],ready:['Ready to submit','st-ready']};
 const RCL={'제1저자':'r1','교신저자':'r2','공동저자':''};
@@ -1055,15 +1057,14 @@ function render(){
   document.getElementById('pLab').textContent=S.lab;
   const pub=S.list.filter(p=>!p.s||p.s==='published').length;
   const subParts=[['published','Published',pub],['accepted','Accepted',ALL.filter(p=>p.s==='accepted').length],['review','Under review',ALL.filter(p=>p.s==='review').length],['ready','Ready',ALL.filter(p=>p.s==='ready').length]].filter(([k,l,n])=>n>0).map(([k,l,n])=>`${l} <b>${n}</b>`).join(' · ');document.getElementById('pSub').innerHTML=cur==='intl'?`${subParts}<br>updated ${UPDATED}`:S.sub;
-  const ST=S.list.filter(p=>!p.tj);   /* tj = target journal (unpublished): 연도·저널 통계에서 제외 */
-  let stack=null;if(cur==='intl'){stack={};ST.forEach(p=>{(stack[p.y]=stack[p.y]||{})[p.s]=(stack[p.y][p.s]||0)+1})}
-  const [mn,mx]=chart(document.getElementById('pChart'),document.getElementById('pChartX'),count(ST,S.year),null,stack);
+  let stack=null;if(cur==='intl'){stack={};ALL.forEach(p=>{(stack[p.y]=stack[p.y]||{})[p.s]=(stack[p.y][p.s]||0)+1})}
+  const [mn,mx]=chart(document.getElementById('pChart'),document.getElementById('pChartX'),count(S.list,S.year),null,stack);
   document.getElementById('pLegend').innerHTML=cur==='intl'?'<span><i style="background:var(--navy)"></i>Published</span><span><i style="background:#5B7BE0"></i>Accepted</span><span><i style="background:var(--solar)"></i>Under review</span><span><i style="background:var(--thermal)"></i>Ready</span>':'';
   const rc=count(S.list,p=>p.r),RC={'제1저자':'var(--navy)','교신저자':'var(--solar)','공동저자':'#B9BFD3'};
   document.getElementById('pRole').innerHTML=`<div class="chart-cap mono"><span>My role · 김민휘</span><span>${S.list.length}</span></div><div class="rolebar">${['제1저자','교신저자','공동저자'].map(r=>`<i style="width:${(rc[r]||0)/S.list.length*100}%;background:${RC[r]}"></i>`).join('')}</div>`+
     ['제1저자','교신저자','공동저자'].map(r=>`<div class="rrow"><span><i style="background:${RC[r]}"></i>${r}</span><b>${rc[r]||0}</b></div>`).join('');
   document.getElementById('pRange').textContent=mn+'–'+mx;
-  const jm=count(ST,p=>cur==='intl'?p.j:p.v);const top=Object.entries(jm).sort((a,b)=>b[1]-a[1]).slice(0,5);
+  const jm=count(S.list.filter(p=>!p.tj),p=>cur==='intl'?p.j:p.v);const top=Object.entries(jm).sort((a,b)=>b[1]-a[1]).slice(0,5);
   document.getElementById('pJour').innerHTML=`<div class="chart-cap mono"><span>${cur==='intl'?'Top journals':'Top venues'}</span><span>${Object.keys(jm).length}</span></div>`+
     top.map(([n,c])=>`<div style="display:flex;justify-content:space-between;gap:12px;padding:7px 0;border-bottom:1px solid var(--line);font-size:13px"><span style="color:#3A4060">${esc(n)}</span><b style="font-family:var(--mono);font-weight:500;color:var(--navy)">${c}</b></div>`).join('');
   const fl=document.getElementById('pFilters');fl.innerHTML=filtersHTML();
@@ -1082,8 +1083,8 @@ function render(){
     c.setAttribute('aria-pressed',y===fYear);c.title=`${y}: ${n}편 — 클릭하면 ${y}년 논문만 보기`;
     const pick=()=>{fYear=fYear===y?null:y;render();if(fYear!==null)document.getElementById('pCount').scrollIntoView({behavior:'smooth',block:'start'})};
     c.onclick=pick;c.onkeydown=e=>{if(e.key==='Enter'||e.key===' '){e.preventDefault();pick()}};});
-  const g={};L.forEach(p=>{const y=S.year(p)??9999;(g[y]=g[y]||[]).push(p)});
-  document.getElementById('pList').innerHTML=Object.keys(g).sort((a,b)=>b-a).map(y=>`<div class="ygrp"><div class="yy"${y==='9999'?' style="font-size:20px"':''}>${y==='9999'?'Unpublished':y}<small>${g[y].length} items</small></div><div>${g[y].map(p=>cur==='intl'?intlRow(p,false):otherRow(p)).join('')}</div></div>`).join('')||'<p class="note">검색 결과가 없습니다.</p>';
+  const g={};L.forEach(p=>{const y=S.year(p);(g[y]=g[y]||[]).push(p)});
+  document.getElementById('pList').innerHTML=Object.keys(g).sort((a,b)=>b-a).map(y=>`<div class="ygrp"><div class="yy">${y}<small>${g[y].length} items</small></div><div>${g[y].map(p=>cur==='intl'?intlRow(p,false):otherRow(p)).join('')}</div></div>`).join('')||'<p class="note">검색 결과가 없습니다.</p>';
   fl.querySelectorAll('[data-tag]').forEach(b=>b.onclick=()=>{fTag=b.dataset.tag;render()});
   fl.querySelectorAll('[data-role]').forEach(b=>b.onclick=()=>{fRole=b.dataset.role;render()});
   fl.querySelectorAll('[data-st]').forEach(b=>b.onclick=()=>{fSt=b.dataset.st;render()});
